@@ -30,6 +30,7 @@ Publish the website in Localhost.
 PROGRAM :
 
 OUTPUT:
+<img width="1912" height="860" alt="Screenshot 2026-12-17 175651" src="https://github.com/user-attachments/assets/086e3b2a-8e85-48ba-8ad0-5c5affd0c8d4" />
 
 RESULT:
 The program for designing a standard calculator using HTML, CSS, and JavaScript is executed successfully.

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simple Calculator</title>
+<meta name="claude:search" content="A simple four-function calculator that adds, subtracts, multiplies and divides. Click the keys or type on a keyboard; a paper tape shows recent calculations. Built as a plain JavaScript learning example with variables, functions, loops and conditionals. Looks like a desk calculator with a tape.">
+<style>
+:root{
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+  --bg:#e9edf2; --body:#fbfcfd; --ink:#1b2430; --muted:#6a7686;
+  --key:#dde4ec; --key-ink:#1b2430; --op:#2c4a6e; --op-ink:#fff;
+  --eq:#f2b632; --eq-ink:#1b2430; --screen:#f3f0e4; --line:#c9d1dc;
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#10161d; --body:#192230; --ink:#e8edf3; --muted:#8e9bab;
+    --key:#26323f; --key-ink:#e8edf3; --op:#4f7db3; --op-ink:#fff;
+    --eq:#f2b632; --eq-ink:#1b2430; --screen:#222c24; --line:#33414f;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#10161d; --body:#192230; --ink:#e8edf3; --muted:#8e9bab;
+  --key:#26323f; --key-ink:#e8edf3; --op:#4f7db3; --op-ink:#fff;
+  --eq:#f2b632; --eq-ink:#1b2430; --screen:#222c24; --line:#33414f;
+}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:var(--bg);color:var(--ink);font-family:"Trebuchet MS","Segoe UI",system-ui,sans-serif}
+.calc{width:100%;max-width:340px;background:var(--body);border:1px solid var(--line);border-radius:18px;padding:16px}
+.screen{background:var(--screen);border-radius:10px;padding:10px 14px 12px;margin-bottom:14px;min-height:150px;display:flex;flex-direction:column;justify-content:flex-end}
+.tape{list-style:none;margin:0 0 6px;padding:0;font-size:.85rem;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.tape li{padding:1px 0;overflow-wrap:anywhere}
+.expr{min-height:1.2em;text-align:right;font-size:.9rem;color:var(--muted)}
+.entry{text-align:right;font-size:2.2rem;font-weight:600;overflow-wrap:anywhere;font-variant-numeric:tabular-nums;line-height:1.15}
+.entry.err{font-size:1.15rem;color:#b3402f}
+.keys{display:grid;grid-template-columns:repeat(4,1fr);grid-auto-rows:56px;gap:8px}
+button{font:inherit;font-size:1.2rem;border:0;border-radius:10px;background:var(--key);color:var(--key-ink);cursor:pointer}
+button:active{transform:translateY(1px)}
+button:focus-visible{outline:3px solid var(--eq);outline-offset:2px}
+button.op{background:var(--op);color:var(--op-ink)}
+button.eq{background:var(--eq);color:var(--eq-ink);grid-row:span 2;font-weight:700}
+button.wide{grid-column:span 2}
+</style>
+</head>
+<body>
+<main class="calc" aria-label="Calculator">
+  <div class="screen" aria-live="polite">
+    <ul class="tape" id="tape"></ul>
+    <div class="expr" id="expr"></div>
+    <div class="entry" id="entry">0</div>
+  </div>
+  <div class="keys" id="keys"></div>
+</main>
+
+<script>
+// ---------- Variables (the calculator's state) ----------
+var entry = "0";      // the number currently being typed
+var stored = null;    // the first number, saved when an operator is pressed
+var op = null;        // "+", "−", "×" or "÷"
+var fresh = false;    // true when the next digit should start a new number
+var failed = false;   // true after an error such as dividing by zero
+var tapeLines = [];   // finished calculations, shown on the tape
+
+// ---------- Function: do the actual maths (conditionals) ----------
+function calculate(a, b, operator) {
+  if (operator === "+") {
+    return a + b;
+  } else if (operator === "−") {
+    return a - b;
+  } else if (operator === "×") {
+    return a * b;
+  } else if (operator === "÷") {
+    if (b === 0) {
+      return null;            // dividing by zero is not allowed
+    }
+    return a / b;
+  }
+  return b;
+}
+
+// Trim floating-point noise (0.1 + 0.2 shows 0.3, not 0.30000000000000004)
+function format(n) {
+  return String(Number(n.toPrecision(12)));
+}
+
+// ---------- Function: finish the pending operation ----------
+function evaluate() {
+  var b = parseFloat(entry);
+  var result = calculate(stored, b, op);
+  if (result === null) {
+    failed = true;
+    entry = "Can’t divide by zero";
+    stored = null;
+    op = null;
+    return;
+  }
+  tapeLines.push(format(stored) + " " + op + " " + format(b) + " = " + format(result));
+  entry = format(result);
+  stored = null;
+  op = null;
+}
+
+// ---------- Function: handle any key ----------
+function press(key) {
+  if (failed) {                       // start over after an error
+    entry = "0"; stored = null; op = null; failed = false; fresh = false;
+  }
+
+  if (key >= "0" && key <= "9" && key.length === 1) {
+    if (fresh || entry === "0") {
+      entry = key;
+      fresh = false;
+    } else if (entry.length < 12) {
+      entry += key;
+    }
+  } else if (key === ".") {
+    if (fresh) {
+      entry = "0.";
+      fresh = false;
+    } else if (entry.indexOf(".") === -1) {
+      entry += ".";
+    }
+  } else if (key === "+" || key === "−" || key === "×" || key === "÷") {
+    if (op !== null && !fresh) {      // chain: 2 + 3 + ... works
+      evaluate();
+      if (failed) { render(); return; }
+    }
+    stored = parseFloat(entry);
+    op = key;
+    fresh = true;
+  } else if (key === "=") {
+    if (op !== null && stored !== null) {
+      evaluate();
+      fresh = true;
+    }
+  } else if (key === "C") {
+    entry = "0"; stored = null; op = null; fresh = false;
+    tapeLines = [];
+  } else if (key === "⌫") {
+    if (!fresh) {
+      entry = entry.length > 1 ? entry.slice(0, -1) : "0";
+    }
+  }
+  render();
+}
+
+// ---------- Loops: build the keypad and draw the tape ----------
+var layout = [
+  "C", "⌫", "÷", "×",
+  "7", "8", "9", "−",
+  "4", "5", "6", "+",
+  "1", "2", "3", "=",
+  "0", "."
+];
+var keysEl = document.getElementById("keys");
+for (var i = 0; i < layout.length; i++) {
+  var k = layout[i];
+  var btn = document.createElement("button");
+  btn.textContent = k;
+  btn.setAttribute("aria-label", {"÷":"divide","×":"multiply","−":"subtract","+":"add","=":"equals","C":"clear all","⌫":"backspace"}[k] || k);
+  if ("÷×−+".indexOf(k) !== -1) btn.className = "op";
+  if (k === "=") btn.className = "eq";
+  if (k === "0") btn.className = "wide";
+  btn.addEventListener("click", press.bind(null, k));
+  keysEl.appendChild(btn);
+}
+
+function render() {
+  var entryEl = document.getElementById("entry");
+  entryEl.textContent = entry;
+  entryEl.className = failed ? "entry err" : "entry";
+  document.getElementById("expr").textContent =
+    op !== null ? format(stored) + " " + op : "";
+
+  var tape = document.getElementById("tape");
+  tape.innerHTML = "";
+  var start = Math.max(0, tapeLines.length - 3);   // show the last 3 lines
+  for (var j = start; j < tapeLines.length; j++) {
+    var li = document.createElement("li");
+    li.textContent = tapeLines[j];
+    tape.appendChild(li);
+  }
+}
+
+// ---------- Keyboard support ----------
+document.addEventListener("keydown", function (e) {
+  var map = {"*":"×", "/":"÷", "-":"−", "Enter":"=", "Backspace":"⌫", "Escape":"C", "x":"×"};
+  var key = map[e.key] || e.key;
+  if (layout.indexOf(key) !== -1 || key === "=") {
+    if (key === "=" || key === "⌫" || e.key === "Enter") e.preventDefault();
+    press(key);
+  }
+});
+
+render();
+</script>
+</body>
+</html>

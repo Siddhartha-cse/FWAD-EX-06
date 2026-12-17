@@ -4,8 +4,7 @@ AIM:
 
 To design a web application for a standard calculator with minimum five operations using JavaScript.
 
-AIM:
-To design a web application for a standard calculator with minimum of five operations using JavaScript.
+
 
 DESIGN STEPS:
 
@@ -28,6 +27,8 @@ Step 6:
 Publish the website in Localhost.
 
 PROGRAM :
+
+I have uploaded my program file.
 
 OUTPUT:
 <img width="1912" height="860" alt="Screenshot 2026-12-17 175651" src="https://github.com/user-attachments/assets/086e3b2a-8e85-48ba-8ad0-5c5affd0c8d4" />
